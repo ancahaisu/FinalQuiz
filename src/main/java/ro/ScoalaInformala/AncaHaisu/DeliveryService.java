@@ -9,11 +9,10 @@ import java.util.Objects;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicLong;
 
 public final class DeliveryService {
-  private final AtomicLong totalValue = new AtomicLong();
-  private final AtomicLong totalRevenue = new AtomicLong();
+  private long totalValue;
+  private long totalRevenue;
 
   public List<DeliveryGroup> groupPackages(List<Package> packages) {
     Map<GroupKey, DeliveryGroup> groups = new LinkedHashMap<>();
@@ -36,17 +35,14 @@ public final class DeliveryService {
   public void deliverAll(List<DeliveryGroup> groups) throws InterruptedException {
     resetTotals();
     ExecutorService executor = Executors.newFixedThreadPool(Math.max(1, groups.size()));
-    DeliveryAction deliveryAction = this::executeDelivery;
-
-    groups.forEach(group -> executor.execute(() -> deliveryAction.deliver(group)));
+    groups.forEach(group -> executor.execute(() -> executeDelivery(group)));
     awaitDeliveries(executor);
   }
 
   private void executeDelivery(DeliveryGroup group) {
     printDelivery(group);
     waitForDelivery(group);
-    totalValue.addAndGet(group.getGroupValue());
-    totalRevenue.addAndGet(group.getGroupRevenue());
+    addDeliveryTotals(group.getGroupValue(), group.getGroupRevenue());
   }
 
   private void printDelivery(DeliveryGroup group) {
@@ -76,17 +72,22 @@ public final class DeliveryService {
     }
   }
 
-  private void resetTotals() {
-    totalValue.set(0);
-    totalRevenue.set(0);
+  private synchronized void addDeliveryTotals(long value, long revenue) {
+    totalValue += value;
+    totalRevenue += revenue;
   }
 
-  public long getTotalValue() {
-    return totalValue.get();
+  private synchronized void resetTotals() {
+    totalValue = 0;
+    totalRevenue = 0;
   }
 
-  public long getTotalRevenue() {
-    return totalRevenue.get();
+  public synchronized long getTotalValue() {
+    return totalValue;
+  }
+
+  public synchronized long getTotalRevenue() {
+    return totalRevenue;
   }
 
   private static final class GroupKey {

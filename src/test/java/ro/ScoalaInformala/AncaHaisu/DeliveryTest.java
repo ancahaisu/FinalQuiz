@@ -131,23 +131,6 @@ public class DeliveryTest {
   }
 
   @Test
-  public void deliveryActionLambdaExecutesForGroup() {
-    LocalDate date = LocalDate.parse("2017-09-01");
-    DeliveryGroup group =
-        new DeliveryGroup(
-            "TestLocation",
-            0,
-            date,
-            Collections.singletonList(new Package("TestLocation", 0, 100, date)));
-    final boolean[] executed = {false};
-
-    DeliveryAction action = deliveredGroup -> executed[0] = deliveredGroup == group;
-    action.deliver(group);
-
-    assertTrue(executed[0]);
-  }
-
-  @Test
   public void deliverAllUpdatesTotalsForEveryCompletedGroup() throws Exception {
     LocalDate date = LocalDate.parse("2017-09-01");
     DeliveryGroup group =
